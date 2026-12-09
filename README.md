@@ -1,8 +1,8 @@
-# Phase Correction for Positive Coherent States of Regular Matroid Bases
+# Matroid-Indexed Positive State Preparation via Ternary Phase Correction
 
 **Public Reproducibility Code, Benchmark Data, and Publication Figure Artifact (`v1.0.0`)**
 
-Evidence CSVs, circuit reproducibility scripts, and vector figure studio for coherent regular-matroid phase correction.
+Reproducibility scripts, F3 determinant verification, and Q1 figure pipelines for matroid phase correction.
 
 ## Repository Structure
 

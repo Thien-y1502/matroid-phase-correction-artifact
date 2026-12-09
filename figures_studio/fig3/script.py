@@ -74,79 +74,58 @@ plt.rcParams.update({
     "font.size": 10.6,
     "axes.titlesize": 10.8,
     "axes.labelsize": 10.4,
-    "xtick.labelsize": 9.8,
-    "ytick.labelsize": 9.8,
-    "legend.fontsize": 9.6,
+    "xtick.labelsize": 10.0,
+    "ytick.labelsize": 10.2,
+    "legend.fontsize": 9.5,
 })
 
-resources = pd.read_csv(DATA_DIR / "resources.csv")
-arith = pd.read_csv(DATA_DIR / "arithmetic_resources.csv")
+shots = pd.read_csv(DATA_DIR / "shots.csv")
 scores = pd.read_csv(DATA_DIR / "scores.csv")
-meta = scores.drop_duplicates("instance_id")[["instance_id", "m", "r", "weight_regime"]]
+case_order = scores["instance_id"].drop_duplicates().tolist()
+cases = [c for c in case_order if c in set(shots.instance_id)]
 
-core = resources.loc[resources.method.isin(POSITIVE)].copy()
-frame = pd.concat([core, arith], ignore_index=True, sort=False)
-frame = frame.merge(meta, on="instance_id", how="left", validate="many_to_one")
+# Reconcile Clopper-Pearson 95% exact intervals from integer success counts
+counts = np.rint(shots.zero_frequency.to_numpy() * shots.shots.to_numpy()).astype(np.int64)
+n = shots.shots.to_numpy(dtype=np.int64)
+exp_lo = np.array([0.0 if k == 0 else beta.ppf(0.025, k, tot - k + 1) for k, tot in zip(counts, n)])
+exp_hi = np.array([1.0 if k == tot else beta.ppf(0.975, k + 1, tot - k) for k, tot in zip(counts, n)])
+assert max(np.max(abs(exp_lo - shots.ci_low)), np.max(abs(exp_hi - shots.ci_high))) <= 2e-10
 
-def compact_num(val, _):
-    if val == 0:
-        return "0"
-    if abs(val) >= 1e6:
-        return f"{val/1e6:g}M"
-    if abs(val) >= 1e3:
-        return f"{val/1e3:g}k"
-    return f"{val:g}"
+pos = {c: i for i, c in enumerate(cases)}
+offsets = {PROPOSED: -0.20, COMPILED: 0.0, SIGNED: 0.20}
+shots["display_y"] = [pos[c] + offsets[m] for c, m in zip(shots.instance_id, shots.method)]
 
-topologies = ["all_to_all", "line"]
-topo_labels = {"all_to_all": "All-to-all connectivity", "line": "Linear connectivity"}
-methods = [PROPOSED, COMPILED, ARITHMETIC]
-metrics = [("compiled_cx", "Compiled CX gates (symlog)"), ("two_qubit_depth", "Two-qubit depth (symlog)")]
+fig, ax = plt.subplots(figsize=(7.6, 5.4))
+for y in range(len(cases)):
+    ax.axhline(y, color="#E2E8F0", lw=0.65, zorder=0)
 
-fig, axes = plt.subplots(2, 2, figsize=(8.2, 6.2))
-for r_i, (metric, ylabel) in enumerate(metrics):
-    for c_i, topo in enumerate(topologies):
-        ax = axes[r_i, c_i]
-        cur = frame.loc[frame.topology == topo]
-        for method in methods:
-            pts = cur.loc[cur.method == method]
-            if pts.empty:
-                continue
-            st = STYLES[method]
-            ax.scatter(
-                pts.m, pts[metric], marker=st["marker"],
-                s=46 if method == ARITHMETIC else 38,
-                color=st["color"], alpha=0.90, edgecolors="white", linewidths=0.5, zorder=3,
-            )
-        ax.set_yscale("symlog", base=10, linthresh=1, linscale=0.6)
-        vmax = max(1.0, float(cur[metric].max()))
-        ymax = 10 ** (np.ceil(np.log10(vmax)) + 0.25)
-        ax.set_ylim(-0.08, ymax)
-        powers = [10 ** k for k in range(0, int(np.ceil(np.log10(ymax))) + 1)]
-        ticks = [0] + [v for v in powers if v <= ymax]
-        if len(ticks) > 7:
-            ticks = [0] + ticks[1::2]
-        ax.set_yticks(ticks)
-        ax.yaxis.set_major_formatter(FuncFormatter(compact_num))
-        mvals = sorted(cur.m.unique().tolist())
-        ax.set_xticks(mvals)
-        ax.set_xlim(min(mvals) - 0.45, max(mvals) + 0.45)
-        ax.set_xlabel("Data qubits $m$")
-        if c_i == 0:
-            ax.set_ylabel(ylabel)
-        panel = chr(97 + r_i * 2 + c_i)
-        ax.set_title(f"({panel}) {topo_labels[topo]}", loc="left", pad=6)
-        style_axes(ax, grid="major")
-        ax.grid(axis="x", visible=False)
+for method in PRIMARY:
+    pts = shots.loc[shots.method == method]
+    st = STYLES[method]
+    err_lo = np.maximum(0.0, pts.zero_frequency.to_numpy() - pts.ci_low.to_numpy())
+    err_hi = np.maximum(0.0, pts.ci_high.to_numpy() - pts.zero_frequency.to_numpy())
+    ax.errorbar(
+        pts.zero_frequency, pts.display_y, xerr=np.vstack([err_lo, err_hi]),
+        fmt=st["marker"], color=st["color"], markersize=5.4,
+        markeredgecolor="white", markeredgewidth=0.5,
+        lw=1.35, capsize=3.0, capthick=1.0, zorder=3,
+    )
+
+ax.set_yticks(range(len(cases)))
+ax.set_yticklabels([make_label(c, regime=True) for c in cases])
+ax.set_ylim(len(cases) - 0.45, -0.65)
+ax.set_xlim(-0.04, 1.05)
+ax.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
+ax.set_xlabel("All-zero inverse-target witness frequency (8,192 shots, 95% Clopper--Pearson CI)")
+ax.tick_params(axis="y", length=0, pad=5)
+style_axes(ax, grid="major")
+ax.grid(axis="y", visible=False)
 
 fig.legend(
-    handles=legend_handles(methods), loc="upper center", bbox_to_anchor=(0.52, 0.992),
-    ncol=3, frameon=False, columnspacing=1.1, handletextpad=0.4,
+    handles=legend_handles(PRIMARY), loc="upper center", bbox_to_anchor=(0.56, 0.99),
+    ncol=2, frameon=False, columnspacing=1.2, handletextpad=0.45,
 )
-fig.subplots_adjust(left=0.11, right=0.98, bottom=0.10, top=0.89, wspace=0.22, hspace=0.40)
+fig.subplots_adjust(left=0.31, right=0.97, bottom=0.12, top=0.86)
 
 out_dir = OUT_BASE / "fig3"
-export_figure(
-    fig, out_dir, "fig3", overleaf_pdf=OVERLEAF / "fig3.pdf",
-    source_csvs=[DATA_DIR / "resources.csv", DATA_DIR / "arithmetic_resources.csv", DATA_DIR / "scores.csv"],
-    preset="springer_snjnl", dpi=600,
-)
+export_figure(fig, out_dir, "fig3", overleaf_pdf=OVERLEAF / "fig3.pdf", source_csvs=[DATA_DIR / "shots.csv"], preset="springer_snjnl", dpi=600)

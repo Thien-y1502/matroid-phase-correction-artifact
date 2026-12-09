@@ -2,26 +2,26 @@
   "stem": "fig5",
   "preset": "springer_snjnl",
   "style_version": "V2_LaTeX_Serif_Ortho",
-  "generated_utc": "2026-12-08T18:47:52.419732+00:00",
+  "generated_utc": "2026-12-09T01:57:09.941744+00:00",
   "dpi_png": 600,
   "outputs": {
     "pdf": {
       "file": "fig5.pdf",
-      "sha256": "37cbe7807cc6b0a655c8a31423f794289d51b6e3b3ef726cf60a3c294e681279"
+      "sha256": "2273de8ce926c215f85f814bcdff57aab964e0741df5a131833c2bd4e607f2a5"
     },
     "svg": {
       "file": "fig5.svg",
-      "sha256": "85367a032056210291f8b22fd53d859e6ed9864376a1255043cbc6425d645c4b"
+      "sha256": "11232c10eccf150081f559f5368c7faa59bf63e85287457323c3a699fe691417"
     },
     "png": {
       "file": "fig5.png",
-      "sha256": "483d64ce1a6911e6d6338562e324681298af0c2880ec5cbc0793be1e8071bd3d"
+      "sha256": "27d51238fa36785c520c1e334efac148f3fb3a66aed14ee83ce7922042e5da83"
     }
   },
   "source_csvs": [
     {
-      "path": "shots.csv",
-      "sha256": "b68c59a7c10f8a90a4c9a8d5d17d35f8700682c6f362728d7b69d4baec403399"
+      "path": "precision.csv",
+      "sha256": "9f8c1a6292a3e21179fcf569710a6b3408e919c994321ca6cd7f68982e880f3f"
     }
   ],
   "notes": ""

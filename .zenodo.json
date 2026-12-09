@@ -1,16 +1,13 @@
 {
-  "title": "Phase Correction for Positive Coherent States of Regular Matroid Bases: Reproducibility Code, Benchmark Data, and Vector Figures (v1.0.0)",
-  "description": "Evidence CSVs, circuit reproducibility scripts, and vector figure studio for coherent regular-matroid phase correction.",
+  "title": "Matroid-Indexed Positive State Preparation via Ternary Phase Correction: Reproducibility Code, Benchmark Data, and Vector Figures (v1.0.0)",
+  "description": "Reproducibility scripts, F3 determinant verification, and Q1 figure pipelines for matroid phase correction.",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
   "version": "1.0.0",
   "keywords": [
-    "regular-matroids",
-    "quantum-state-preparation",
-    "determinantal-point-processes",
     "reproducibility",
-    "sn-jnl"
+    "scientific-computing"
   ],
   "creators": [
     {

@@ -1,0 +1,11 @@
+method,angle_bits,median_infidelity,max_infidelity,log2_slope_median,log2_slope_max
+Slater_plus_mod3,6,0.00083047,0.0034364,-1.983,-1.9713
+Slater_plus_mod3,8,3.7761e-05,0.00022341,-1.983,-1.9713
+Slater_plus_mod3,10,2.2317e-06,1.5606e-05,-1.983,-1.9713
+Slater_plus_mod3,12,2.5777e-07,1.046e-06,-1.983,-1.9713
+Slater_plus_mod3,16,7.1165e-10,3.905e-09,-1.983,-1.9713
+conditional_DPP_compiled,6,0.00073641,0.0014353,-1.9648,-1.9752
+conditional_DPP_compiled,8,1.9696e-05,7.1266e-05,-1.9648,-1.9752
+conditional_DPP_compiled,10,1.5508e-06,4.1394e-06,-1.9648,-1.9752
+conditional_DPP_compiled,12,1.6497e-07,4.2835e-07,-1.9648,-1.9752
+conditional_DPP_compiled,16,6.196e-10,1.3741e-09,-1.9648,-1.9752

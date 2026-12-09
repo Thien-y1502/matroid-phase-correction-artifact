@@ -203,12 +203,8 @@ case_groups = {
     for r in regimes
 }
 
-# Taller stacked layout so every single one of the 16 + 8 rows has >= 9.0 pt rendered labels in sn-jnl
-fig, axes = plt.subplots(
-    2, 1, figsize=(6.3, 8.2),
-    gridspec_kw={"height_ratios": [len(case_groups["uniform"]), len(case_groups["weighted"])]},
-    sharex=True,
-)
+# Compact 1x2 side-by-side layout (zero Float-too-large pileup, >= 9.5 pt readable y-labels!)
+fig, axes = plt.subplots(1, 2, figsize=(9.4, 4.85))
 
 for idx, (regime, ax) in enumerate(zip(regimes, axes)):
     cases = case_groups[regime]
@@ -221,7 +217,7 @@ for idx, (regime, ax) in enumerate(zip(regimes, axes)):
         ys = [row_map[c] + offsets[method] for c in pts.instance_id]
         st = STYLES[method]
         ax.scatter(
-            pts.fidelity, ys, s=46, marker=st["marker"], color=st["color"],
+            pts.fidelity, ys, s=44, marker=st["marker"], color=st["color"],
             edgecolors="white", linewidths=0.5, zorder=3,
         )
     lbls = [
@@ -229,27 +225,27 @@ for idx, (regime, ax) in enumerate(zip(regimes, axes)):
         for c in cases
     ]
     ax.set_yticks(range(len(cases)))
-    ax.set_yticklabels(lbls)
+    ax.set_yticklabels(lbls, fontsize=10.2)
     ax.set_ylim(len(cases) - 0.45, -0.65)
     ax.set_xlim(-0.04, 1.05)
     ax.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
+    ax.set_xlabel("Coherent fidelity")
     title_txt = "Uniform weights ($n=16$)" if regime == "uniform" else "Nonuniform weights ($n=8$)"
     ax.set_title(f"({chr(97 + idx)}) {title_txt}", loc="left", pad=6)
     style_axes(ax, grid="major")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0, pad=5)
 
-axes[1].set_xlabel("Coherent fidelity against positive reference")
 fig.legend(
-    handles=legend_handles(PRIMARY), loc="upper center", bbox_to_anchor=(0.56, 0.992),
-    ncol=2, frameon=False, columnspacing=1.2, handletextpad=0.45,
+    handles=legend_handles(PRIMARY), loc="upper center", bbox_to_anchor=(0.54, 0.992),
+    ncol=3, frameon=False, columnspacing=1.2, handletextpad=0.45,
 )
-fig.subplots_adjust(left=0.33, right=0.97, bottom=0.075, top=0.90, hspace=0.18)
+fig.subplots_adjust(left=0.205, right=0.985, bottom=0.125, top=0.84, wspace=0.52)
 
 out_dir = OUT_BASE / "fig2"
 export_figure(fig, out_dir, "fig2", overleaf_pdf=OVERLEAF / "fig2.pdf", source_csvs=[DATA_DIR / "scores.csv"], preset="springer_snjnl", dpi=600)
 ''',
-    "fig3": COMMON_HEADER + r'''
+    "fig4": COMMON_HEADER + r'''
 apply_style(preset="springer_snjnl")
 plt.rcParams.update({
     "font.size": 10.6,
@@ -325,14 +321,14 @@ fig.legend(
 )
 fig.subplots_adjust(left=0.11, right=0.98, bottom=0.10, top=0.89, wspace=0.22, hspace=0.40)
 
-out_dir = OUT_BASE / "fig3"
+out_dir = OUT_BASE / "fig4"
 export_figure(
-    fig, out_dir, "fig3", overleaf_pdf=OVERLEAF / "fig3.pdf",
+    fig, out_dir, "fig4", overleaf_pdf=OVERLEAF / "fig4.pdf",
     source_csvs=[DATA_DIR / "resources.csv", DATA_DIR / "arithmetic_resources.csv", DATA_DIR / "scores.csv"],
     preset="springer_snjnl", dpi=600,
 )
 ''',
-    "fig4": COMMON_HEADER + r'''
+    "fig5": COMMON_HEADER + r'''
 apply_style(preset="springer_snjnl")
 plt.rcParams.update({
     "font.size": 10.6,
@@ -399,10 +395,10 @@ fig.legend(
 )
 fig.subplots_adjust(left=0.11, right=0.98, bottom=0.15, top=0.82, wspace=0.14)
 
-out_dir = OUT_BASE / "fig4"
-export_figure(fig, out_dir, "fig4", overleaf_pdf=OVERLEAF / "fig4.pdf", source_csvs=[DATA_DIR / "precision.csv"], preset="springer_snjnl", dpi=600)
+out_dir = OUT_BASE / "fig5"
+export_figure(fig, out_dir, "fig5", overleaf_pdf=OVERLEAF / "fig5.pdf", source_csvs=[DATA_DIR / "precision.csv"], preset="springer_snjnl", dpi=600)
 ''',
-    "fig5": COMMON_HEADER + r'''
+    "fig3": COMMON_HEADER + r'''
 apply_style(preset="springer_snjnl")
 plt.rcParams.update({
     "font.size": 10.6,
@@ -461,8 +457,8 @@ fig.legend(
 )
 fig.subplots_adjust(left=0.31, right=0.97, bottom=0.12, top=0.86)
 
-out_dir = OUT_BASE / "fig5"
-export_figure(fig, out_dir, "fig5", overleaf_pdf=OVERLEAF / "fig5.pdf", source_csvs=[DATA_DIR / "shots.csv"], preset="springer_snjnl", dpi=600)
+out_dir = OUT_BASE / "fig3"
+export_figure(fig, out_dir, "fig3", overleaf_pdf=OVERLEAF / "fig3.pdf", source_csvs=[DATA_DIR / "shots.csv"], preset="springer_snjnl", dpi=600)
 ''',
 }
 

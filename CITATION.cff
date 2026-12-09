@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this artifact, please cite the accompanying manuscript and repository."
-title: "Phase Correction for Positive Coherent States of Regular Matroid Bases — Reproducibility & Figure Artifact"
+title: "Matroid-Indexed Positive State Preparation via Ternary Phase Correction — Reproducibility & Figure Artifact"
 version: "1.0.0"
 date-released: "2026-12-09"
 license: MIT

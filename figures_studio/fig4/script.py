@@ -79,61 +79,74 @@ plt.rcParams.update({
     "legend.fontsize": 9.6,
 })
 
-FLOOR = 1e-15
-prec = pd.read_csv(DATA_DIR / "precision.csv")
+resources = pd.read_csv(DATA_DIR / "resources.csv")
+arith = pd.read_csv(DATA_DIR / "arithmetic_resources.csv")
 scores = pd.read_csv(DATA_DIR / "scores.csv")
-case_order = scores["instance_id"].drop_duplicates().tolist()
-bits = sorted(prec["angle_bits"].unique().tolist())
+meta = scores.drop_duplicates("instance_id")[["instance_id", "m", "r", "weight_regime"]]
 
-prec["infid"] = np.maximum(0.0, 1.0 - prec.fidelity)
-prec["infid_disp"] = np.maximum(FLOOR, prec["infid"])
+core = resources.loc[resources.method.isin(POSITIVE)].copy()
+frame = pd.concat([core, arith], ignore_index=True, sort=False)
+frame = frame.merge(meta, on="instance_id", how="left", validate="many_to_one")
 
-sum_rows = []
-for (method, b), grp in prec.groupby(["method", "angle_bits"], sort=False):
-    sum_rows.append({"method": method, "angle_bits": int(b), "kind": "median", "val": max(FLOOR, float(grp.infid.median()))})
-    sum_rows.append({"method": method, "angle_bits": int(b), "kind": "maximum", "val": max(FLOOR, float(grp.infid.max()))})
-summary = pd.DataFrame(sum_rows)
+def compact_num(val, _):
+    if val == 0:
+        return "0"
+    if abs(val) >= 1e6:
+        return f"{val/1e6:g}M"
+    if abs(val) >= 1e3:
+        return f"{val/1e3:g}k"
+    return f"{val:g}"
 
-ymax = min(1.0, 10 ** (np.ceil(np.log10(max(FLOOR * 10, float(prec.infid.max())))) + 0.3))
+topologies = ["all_to_all", "line"]
+topo_labels = {"all_to_all": "All-to-all connectivity", "line": "Linear connectivity"}
+methods = [PROPOSED, COMPILED, ARITHMETIC]
+metrics = [("compiled_cx", "Compiled CX gates (symlog)"), ("two_qubit_depth", "Two-qubit depth (symlog)")]
 
-sum_handles = [
-    Line2D([], [], color="#94A3B8", lw=0.85, label="Each fixed instance (24 traces)"),
-    Line2D([], [], color=OI["slate"], marker="o", markersize=5.0, lw=1.8, label="Suite median"),
-    Line2D([], [], color=OI["slate"], ls="--", marker="s", markersize=5.0, lw=1.5, label="Suite maximum"),
-]
-
-fig, axes = plt.subplots(1, 2, figsize=(8.2, 4.3), sharey=True)
-for idx, (method, ax) in enumerate(zip(POSITIVE, axes)):
-    cur = prec.loc[prec.method == method]
-    for case in case_order:
-        pts = cur.loc[cur.instance_id == case].sort_values("angle_bits")
-        ax.plot(pts.angle_bits, pts.infid_disp, color="#CBD5E1", alpha=0.85, lw=0.85, marker=".", markersize=3.2, zorder=1)
-    col = STYLES[method]["color"]
-    for kind, ls, mk in [("median", "-", "o"), ("maximum", "--", "s")]:
-        pts = summary.loc[(summary.method == method) & (summary.kind == kind)].sort_values("angle_bits")
-        ax.plot(
-            pts.angle_bits, pts.val, color=col, lw=2.0 if kind == "median" else 1.7,
-            ls=ls, marker=mk, markersize=5.2, markeredgecolor="white", markeredgewidth=0.5, zorder=3,
-        )
-    ax.axhline(FLOOR, color=OI["grey"], lw=0.95, ls=":", zorder=2)
-    ax.set_yscale("log")
-    ax.set_ylim(FLOOR / 3.0, ymax)
-    ax.set_xlim(min(bits) - 0.5, max(bits) + 0.5)
-    ax.set_xticks(bits)
-    ax.yaxis.set_major_locator(LogLocator(base=10, numticks=6))
-    ax.set_xlabel("Rotation-grid bits $b$")
-    if idx == 0:
-        ax.set_ylabel(r"Infidelity, $1 - F$")
-        ortho_callout(ax, r"Display floor ($10^{-15}$)", (12.0, 1e-15), (7.6, 5e-13), color=OI["slate"], fontsize=9.2)
-    ax.set_title(f"({chr(97 + idx)}) {STYLES[method]['label']}", loc="left", pad=6)
-    style_axes(ax, grid="major")
-    ax.grid(axis="x", visible=False)
+fig, axes = plt.subplots(2, 2, figsize=(8.2, 6.2))
+for r_i, (metric, ylabel) in enumerate(metrics):
+    for c_i, topo in enumerate(topologies):
+        ax = axes[r_i, c_i]
+        cur = frame.loc[frame.topology == topo]
+        for method in methods:
+            pts = cur.loc[cur.method == method]
+            if pts.empty:
+                continue
+            st = STYLES[method]
+            ax.scatter(
+                pts.m, pts[metric], marker=st["marker"],
+                s=46 if method == ARITHMETIC else 38,
+                color=st["color"], alpha=0.90, edgecolors="white", linewidths=0.5, zorder=3,
+            )
+        ax.set_yscale("symlog", base=10, linthresh=1, linscale=0.6)
+        vmax = max(1.0, float(cur[metric].max()))
+        ymax = 10 ** (np.ceil(np.log10(vmax)) + 0.25)
+        ax.set_ylim(-0.08, ymax)
+        powers = [10 ** k for k in range(0, int(np.ceil(np.log10(ymax))) + 1)]
+        ticks = [0] + [v for v in powers if v <= ymax]
+        if len(ticks) > 7:
+            ticks = [0] + ticks[1::2]
+        ax.set_yticks(ticks)
+        ax.yaxis.set_major_formatter(FuncFormatter(compact_num))
+        mvals = sorted(cur.m.unique().tolist())
+        ax.set_xticks(mvals)
+        ax.set_xlim(min(mvals) - 0.45, max(mvals) + 0.45)
+        ax.set_xlabel("Data qubits $m$")
+        if c_i == 0:
+            ax.set_ylabel(ylabel)
+        panel = chr(97 + r_i * 2 + c_i)
+        ax.set_title(f"({panel}) {topo_labels[topo]}", loc="left", pad=6)
+        style_axes(ax, grid="major")
+        ax.grid(axis="x", visible=False)
 
 fig.legend(
-    handles=sum_handles, loc="upper center", bbox_to_anchor=(0.52, 0.992),
-    ncol=3, frameon=False, columnspacing=1.2, handletextpad=0.45,
+    handles=legend_handles(methods), loc="upper center", bbox_to_anchor=(0.52, 0.992),
+    ncol=3, frameon=False, columnspacing=1.1, handletextpad=0.4,
 )
-fig.subplots_adjust(left=0.11, right=0.98, bottom=0.15, top=0.82, wspace=0.14)
+fig.subplots_adjust(left=0.11, right=0.98, bottom=0.10, top=0.89, wspace=0.22, hspace=0.40)
 
 out_dir = OUT_BASE / "fig4"
-export_figure(fig, out_dir, "fig4", overleaf_pdf=OVERLEAF / "fig4.pdf", source_csvs=[DATA_DIR / "precision.csv"], preset="springer_snjnl", dpi=600)
+export_figure(
+    fig, out_dir, "fig4", overleaf_pdf=OVERLEAF / "fig4.pdf",
+    source_csvs=[DATA_DIR / "resources.csv", DATA_DIR / "arithmetic_resources.csv", DATA_DIR / "scores.csv"],
+    preset="springer_snjnl", dpi=600,
+)

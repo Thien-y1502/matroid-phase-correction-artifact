@@ -74,58 +74,66 @@ plt.rcParams.update({
     "font.size": 10.6,
     "axes.titlesize": 10.8,
     "axes.labelsize": 10.4,
-    "xtick.labelsize": 10.0,
-    "ytick.labelsize": 10.2,
-    "legend.fontsize": 9.5,
+    "xtick.labelsize": 9.8,
+    "ytick.labelsize": 9.8,
+    "legend.fontsize": 9.6,
 })
 
-shots = pd.read_csv(DATA_DIR / "shots.csv")
+FLOOR = 1e-15
+prec = pd.read_csv(DATA_DIR / "precision.csv")
 scores = pd.read_csv(DATA_DIR / "scores.csv")
 case_order = scores["instance_id"].drop_duplicates().tolist()
-cases = [c for c in case_order if c in set(shots.instance_id)]
+bits = sorted(prec["angle_bits"].unique().tolist())
 
-# Reconcile Clopper-Pearson 95% exact intervals from integer success counts
-counts = np.rint(shots.zero_frequency.to_numpy() * shots.shots.to_numpy()).astype(np.int64)
-n = shots.shots.to_numpy(dtype=np.int64)
-exp_lo = np.array([0.0 if k == 0 else beta.ppf(0.025, k, tot - k + 1) for k, tot in zip(counts, n)])
-exp_hi = np.array([1.0 if k == tot else beta.ppf(0.975, k + 1, tot - k) for k, tot in zip(counts, n)])
-assert max(np.max(abs(exp_lo - shots.ci_low)), np.max(abs(exp_hi - shots.ci_high))) <= 2e-10
+prec["infid"] = np.maximum(0.0, 1.0 - prec.fidelity)
+prec["infid_disp"] = np.maximum(FLOOR, prec["infid"])
 
-pos = {c: i for i, c in enumerate(cases)}
-offsets = {PROPOSED: -0.20, COMPILED: 0.0, SIGNED: 0.20}
-shots["display_y"] = [pos[c] + offsets[m] for c, m in zip(shots.instance_id, shots.method)]
+sum_rows = []
+for (method, b), grp in prec.groupby(["method", "angle_bits"], sort=False):
+    sum_rows.append({"method": method, "angle_bits": int(b), "kind": "median", "val": max(FLOOR, float(grp.infid.median()))})
+    sum_rows.append({"method": method, "angle_bits": int(b), "kind": "maximum", "val": max(FLOOR, float(grp.infid.max()))})
+summary = pd.DataFrame(sum_rows)
 
-fig, ax = plt.subplots(figsize=(7.6, 5.4))
-for y in range(len(cases)):
-    ax.axhline(y, color="#E2E8F0", lw=0.65, zorder=0)
+ymax = min(1.0, 10 ** (np.ceil(np.log10(max(FLOOR * 10, float(prec.infid.max())))) + 0.3))
 
-for method in PRIMARY:
-    pts = shots.loc[shots.method == method]
-    st = STYLES[method]
-    err_lo = np.maximum(0.0, pts.zero_frequency.to_numpy() - pts.ci_low.to_numpy())
-    err_hi = np.maximum(0.0, pts.ci_high.to_numpy() - pts.zero_frequency.to_numpy())
-    ax.errorbar(
-        pts.zero_frequency, pts.display_y, xerr=np.vstack([err_lo, err_hi]),
-        fmt=st["marker"], color=st["color"], markersize=5.4,
-        markeredgecolor="white", markeredgewidth=0.5,
-        lw=1.35, capsize=3.0, capthick=1.0, zorder=3,
-    )
+sum_handles = [
+    Line2D([], [], color="#94A3B8", lw=0.85, label="Each fixed instance (24 traces)"),
+    Line2D([], [], color=OI["slate"], marker="o", markersize=5.0, lw=1.8, label="Suite median"),
+    Line2D([], [], color=OI["slate"], ls="--", marker="s", markersize=5.0, lw=1.5, label="Suite maximum"),
+]
 
-ax.set_yticks(range(len(cases)))
-ax.set_yticklabels([make_label(c, regime=True) for c in cases])
-ax.set_ylim(len(cases) - 0.45, -0.65)
-ax.set_xlim(-0.04, 1.05)
-ax.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
-ax.set_xlabel("All-zero inverse-target witness frequency (8,192 shots, 95% Clopper--Pearson CI)")
-ax.tick_params(axis="y", length=0, pad=5)
-style_axes(ax, grid="major")
-ax.grid(axis="y", visible=False)
+fig, axes = plt.subplots(1, 2, figsize=(8.2, 4.3), sharey=True)
+for idx, (method, ax) in enumerate(zip(POSITIVE, axes)):
+    cur = prec.loc[prec.method == method]
+    for case in case_order:
+        pts = cur.loc[cur.instance_id == case].sort_values("angle_bits")
+        ax.plot(pts.angle_bits, pts.infid_disp, color="#CBD5E1", alpha=0.85, lw=0.85, marker=".", markersize=3.2, zorder=1)
+    col = STYLES[method]["color"]
+    for kind, ls, mk in [("median", "-", "o"), ("maximum", "--", "s")]:
+        pts = summary.loc[(summary.method == method) & (summary.kind == kind)].sort_values("angle_bits")
+        ax.plot(
+            pts.angle_bits, pts.val, color=col, lw=2.0 if kind == "median" else 1.7,
+            ls=ls, marker=mk, markersize=5.2, markeredgecolor="white", markeredgewidth=0.5, zorder=3,
+        )
+    ax.axhline(FLOOR, color=OI["grey"], lw=0.95, ls=":", zorder=2)
+    ax.set_yscale("log")
+    ax.set_ylim(FLOOR / 3.0, ymax)
+    ax.set_xlim(min(bits) - 0.5, max(bits) + 0.5)
+    ax.set_xticks(bits)
+    ax.yaxis.set_major_locator(LogLocator(base=10, numticks=6))
+    ax.set_xlabel("Rotation-grid bits $b$")
+    if idx == 0:
+        ax.set_ylabel(r"Infidelity, $1 - F$")
+        ortho_callout(ax, r"Display floor ($10^{-15}$)", (12.0, 1e-15), (7.6, 5e-13), color=OI["slate"], fontsize=9.2)
+    ax.set_title(f"({chr(97 + idx)}) {STYLES[method]['label']}", loc="left", pad=6)
+    style_axes(ax, grid="major")
+    ax.grid(axis="x", visible=False)
 
 fig.legend(
-    handles=legend_handles(PRIMARY), loc="upper center", bbox_to_anchor=(0.56, 0.99),
-    ncol=2, frameon=False, columnspacing=1.2, handletextpad=0.45,
+    handles=sum_handles, loc="upper center", bbox_to_anchor=(0.52, 0.992),
+    ncol=3, frameon=False, columnspacing=1.2, handletextpad=0.45,
 )
-fig.subplots_adjust(left=0.31, right=0.97, bottom=0.12, top=0.86)
+fig.subplots_adjust(left=0.11, right=0.98, bottom=0.15, top=0.82, wspace=0.14)
 
 out_dir = OUT_BASE / "fig5"
-export_figure(fig, out_dir, "fig5", overleaf_pdf=OVERLEAF / "fig5.pdf", source_csvs=[DATA_DIR / "shots.csv"], preset="springer_snjnl", dpi=600)
+export_figure(fig, out_dir, "fig5", overleaf_pdf=OVERLEAF / "fig5.pdf", source_csvs=[DATA_DIR / "precision.csv"], preset="springer_snjnl", dpi=600)

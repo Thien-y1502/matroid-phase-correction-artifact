@@ -2,34 +2,26 @@
   "stem": "fig3",
   "preset": "springer_snjnl",
   "style_version": "V2_LaTeX_Serif_Ortho",
-  "generated_utc": "2026-12-08T18:47:45.188785+00:00",
+  "generated_utc": "2026-12-09T01:57:15.104352+00:00",
   "dpi_png": 600,
   "outputs": {
     "pdf": {
       "file": "fig3.pdf",
-      "sha256": "b712f7630eb6d302c11504c04d1cfde1a3103009609c09751701b45f93fa69b1"
+      "sha256": "a286547692d01ffa46a868ecc23d1d012e9d4df7b0bb7066fa8782f912cba3f6"
     },
     "svg": {
       "file": "fig3.svg",
-      "sha256": "b733ad45a3f44f132ae8f458662b74ca4d33ab4686468c6aa3feef9db308a3e1"
+      "sha256": "3e632a3ddf53a206094f785a1fe1147f403b9178ef0ee8de25247bbab481cfae"
     },
     "png": {
       "file": "fig3.png",
-      "sha256": "f92a50bd6d354ceb839891ba955cff92f401c31cc42212fd747f51700dc1ae46"
+      "sha256": "483d64ce1a6911e6d6338562e324681298af0c2880ec5cbc0793be1e8071bd3d"
     }
   },
   "source_csvs": [
     {
-      "path": "resources.csv",
-      "sha256": "e6ae14d93f8fe59bd1040d8ffc3eec54518e62f2768d0d20e1b0437d0576d1df"
-    },
-    {
-      "path": "arithmetic_resources.csv",
-      "sha256": "dcef408512e32f5c8518d10e6b619afed09affa7bd29c571d737a5deb49bf56b"
-    },
-    {
-      "path": "scores.csv",
-      "sha256": "f3d3adbf980948d8784bac32ea1bdaebd87e1af2ae8cd21be6b61bf6c46a683e"
+      "path": "shots.csv",
+      "sha256": "b68c59a7c10f8a90a4c9a8d5d17d35f8700682c6f362728d7b69d4baec403399"
     }
   ],
   "notes": ""
