@@ -1,6 +1,6 @@
 {
-  "title": "Matroid-Indexed Positive State Preparation via Ternary Phase Correction: Reproducibility Code, Benchmark Data, and Vector Figures (v1.0.0)",
-  "description": "Reproducibility scripts, F3 determinant verification, and Q1 figure pipelines for matroid phase correction.",
+  "title": "Matroid Phase Correction for Quantum DPPs: Reproducibility Code, Benchmark Data, and Vector Figures (v1.0.0)",
+  "description": "Reproducibility code, TU F3 verification results, and vector figures for matroid phase correction.",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",

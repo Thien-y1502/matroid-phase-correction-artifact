@@ -3,7 +3,7 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usetikzlibrary{arrows.meta,positioning,calc,backgrounds}
 \definecolor{oiBlue}{HTML}{0072B2}
 \definecolor{oiOrange}{HTML}{D55E00}
 \definecolor{oiGreen}{HTML}{009E73}
@@ -11,65 +11,63 @@
 \definecolor{oiGrey}{HTML}{64748B}
 \begin{document}
 \begin{tikzpicture}[
-  x=1cm, y=1cm, >=Latex, font=\normalsize,
-  gate/.style={draw=#1, fill=#1!8, rounded corners=2pt, line width=0.95pt, align=center, inner sep=5pt},
+  x=0.84cm, y=1cm, >=Latex, font=\normalsize,
+  gate/.style={draw=#1, fill=#1!8, rounded corners=2pt, line width=0.95pt, align=center, inner sep=4.5pt},
   blk/.style={draw=oiSlate, fill=oiSlate!4, rounded corners=2pt, line width=0.95pt, align=center, inner sep=5pt},
   wire/.style={line width=0.95pt, color=oiSlate},
   darr/.style={-{Latex[length=2.2mm]}, dashed, line width=0.85pt, color=oiGrey}
 ]
-% Classical specification header
+% Classical specification header (4mm+ generous vertical separation)
 \node[draw=oiSlate!70, fill=oiSlate!5, rounded corners=2pt, line width=0.8pt, inner sep=4pt, anchor=west]
-  (spec) at (0.75, 2.35) {Classical specification: ordered TU matrix $A$ and positive weights $w$};
+  (spec) at (0.55, 2.72) {Classical specification: ordered TU matrix $A$ and positive weights $w$};
 
-% Wires Y coordinates: data=0.80, work= -0.55, sign= -1.85
-\node[anchor=east] at (0.0, 0.80) {$\lvert 0^m \rangle$};
-\node[anchor=east] at (0.0, -0.55) {$\lvert 0^{a-1} \rangle$};
-\node[anchor=east] at (0.0, -1.85) {$\lvert 0 \rangle$};
-
-% Left wire stubs
-\draw[wire] (0.15, 0.80) -- (1.05, 0.80);
-\draw[wire] (0.15, -0.55) -- (4.50, -0.55);
-\draw[wire] (0.15, -1.85) -- (4.50, -1.85);
+% Wires Y coordinates: data=0.80, work=-0.55, sign=-1.85
+\node[anchor=east] (in0) at (0.0, 0.80) {$\lvert 0^m \rangle$};
+\node[anchor=east] (in1) at (0.0, -0.55) {$\lvert 0^{a-1} \rangle$};
+\node[anchor=east] (in2) at (0.0, -1.85) {$\lvert 0 \rangle$};
 
 % Slater source block on data wire
-\node[gate=oiBlue, minimum width=26mm, minimum height=12mm] (us) at (2.35, 0.80)
+\node[gate=oiBlue, minimum width=22mm, minimum height=11.5mm] (us) at (2.25, 0.80)
   {$U_{\mathrm{S}}(A,w)$\\adjacent Givens};
 
-% Wire between Us and CA
-\draw[wire] (us.east) -- (4.50, 0.80);
-\node[above=2pt, text=oiBlue] at (4.05, 0.80) {$\lvert\Phi\rangle$};
-
 % Forward computation CA spanning all three rails
-\node[blk, minimum width=28mm, minimum height=40mm] (ca) at (5.90, -0.52)
+\node[blk, minimum width=26mm, minimum height=39mm] (ca) at (6.35, -0.52)
   {$C_A$\\[4pt]select and\\eliminate over $\mathbb{F}_3$};
 
-% Middle wires between CA and CA^\dagger
-\draw[wire] (7.30, 0.80) -- (11.00, 0.80);
-\draw[wire] (7.30, -0.55) -- (11.00, -0.55);
-\draw[wire] (7.30, -1.85) -- (8.65, -1.85);
-\node[gate=oiOrange, minimum width=9mm, minimum height=9mm] (zgate) at (9.15, -1.85) {$Z$};
-\draw[wire] (zgate.east) -- (11.00, -1.85);
-
-% Note above middle wires & sign bit annotation below Z
-\node[anchor=south, align=center, font=\small, text=oiSlate] at (9.15, 1.05) {No intermediate\\measurement};
-\node[anchor=north, align=center, font=\small, text=oiOrange!90!black] at (9.15, -2.55)
-  {Sign bit $= 1$ exactly when\\$\det(A_B) \bmod 3 = 2$};
+% Middle Z gate
+\node[gate=oiOrange, minimum width=8.5mm, minimum height=8.5mm] (zgate) at (9.55, -1.85) {$Z$};
 
 % Uncompute block CA^\dagger spanning all three rails
-\node[blk, minimum width=26mm, minimum height=40mm] (cadag) at (12.30, -0.52)
+\node[blk, minimum width=22mm, minimum height=39mm] (cadag) at (12.45, -0.52)
   {$C_A^{\dagger}$\\[4pt]uncompute};
 
-% Right output wires & kets
-\draw[wire] (13.60, 0.80) -- (14.45, 0.80);
-\draw[wire] (13.60, -0.55) -- (14.45, -0.55);
-\draw[wire] (13.60, -1.85) -- (14.45, -1.85);
+% Output kets
+\node[anchor=west] (out0) at (14.55, 0.80) {$\lvert \psi_+(A,w) \rangle$};
+\node[anchor=west] (out1) at (14.55, -0.55) {$\lvert 0^{a-1} \rangle$};
+\node[anchor=west] (out2) at (14.55, -1.85) {$\lvert 0 \rangle$};
 
-\node[anchor=west] at (14.55, 0.80) {$\lvert \psi_+(A,w) \rangle$};
-\node[anchor=west] at (14.55, -0.55) {$\lvert 0^{a-1} \rangle$};
-\node[anchor=west] at (14.55, -1.85) {$\lvert 0 \rangle$};
+% Wires strictly anchored to exact box .west / .east ports (zero stubs inside boxes!)
+\draw[wire] (in0.east) -- (us.west);
+\draw[wire] (us.east) -- node[above=2pt, text=oiBlue] {$\lvert\Phi\rangle$} (ca.west |- 0, 0.80);
+\draw[wire] (in1.east) -- (ca.west |- 0, -0.55);
+\draw[wire] (in2.east) -- (ca.west |- 0, -1.85);
 
-% Orthogonal dashed classical configuration feeds
-\draw[darr] (2.35, 1.98) -- (us.north);
-\draw[darr] (5.90, 1.98) -- (ca.north);
+\draw[wire] (ca.east |- 0, 0.80) -- (cadag.west |- 0, 0.80);
+\draw[wire] (ca.east |- 0, -0.55) -- (cadag.west |- 0, -0.55);
+\draw[wire] (ca.east |- 0, -1.85) -- (zgate.west);
+\draw[wire] (zgate.east) -- (cadag.west |- 0, -1.85);
+
+\draw[wire] (cadag.east |- 0, 0.80) -- (out0.west);
+\draw[wire] (cadag.east |- 0, -0.55) -- (out1.west);
+\draw[wire] (cadag.east |- 0, -1.85) -- (out2.west);
+
+% Note above middle wires & sign bit annotation below Z
+\node[anchor=south, align=center, font=\small, text=oiSlate] at (9.55, 1.05) {No intermediate\\measurement};
+\node[anchor=north, align=center, font=\small, text=oiOrange!90!black] at (9.55, -2.48)
+  {Sign bit $= 1$ exactly when\\$\det(A_B) \bmod 3 = 2$};
+
+% Orthogonal dashed classical configuration feeds from exact banner bottom
+\draw[darr] (us.north |- spec.south) -- (us.north);
+\draw[darr] (ca.north |- spec.south) -- (ca.north);
 \end{tikzpicture}
 \end{document}
